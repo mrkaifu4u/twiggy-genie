@@ -1,0 +1,18 @@
+{
+  "description": "Twiggy Genie: order food from any AI assistant, over MCP. Commerce API + remote MCP server + Genie web chat on one backend.",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "main": "server.js",
+  "name": "twiggy-genie",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "evals": "node scripts/evals.js",
+    "start": "node server.js",
+    "test": "node --test test/smoke.test.js",
+    "test:mcp": "node scripts/test-mcp.js"
+  },
+  "type": "commonjs",
+  "version": "1.0.0"
+}

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twiggy Genie 🧞 — order food from any AI assistant</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <div class="logo">🧞 Twiggy <span>Genie</span></div>
+  <div class="tag">Order food from any AI assistant, over MCP</div>
+  <div id="userChip" class="chip hidden"></div>
+</header>
+
+<main>
+  <section id="authCard" class="card">
+    <h2>Welcome</h2>
+    <p class="muted">Login, or try a demo account — Genie respects your diet, allergens and budget in code, not just in the prompt.</p>
+    <div class="row">
+      <input id="email" type="email" placeholder="email" value="demo@twiggy.local">
+      <input id="password" type="password" placeholder="password" value="demo1234">
+    </div>
+    <div class="row">
+      <button id="loginBtn" class="primary">Login</button>
+      <button id="signupBtn">Sign up</button>
+    </div>
+    <p class="muted small">Demo logins (password <code>demo1234</code>): demo@twiggy.local (veg, peanut allergy, Hyderabad) ·
+      jain@twiggy.local (Jain, Mumbai) · nonveg@twiggy.local (non-veg, shellfish allergy, Bengaluru)</p>
+    <p id="authError" class="error"></p>
+  </section>
+
+  <section id="app" class="hidden">
+    <div id="chatCol">
+      <div id="messages"></div>
+      <div class="suggestions">
+        <button data-msg="spicy veg under 300">🌶️ spicy veg under 300</button>
+        <button data-msg="chicken biryani for two">🍗 chicken biryani for two</button>
+        <button data-msg="light jain lunch">🥗 light jain lunch</button>
+        <button data-msg="dessert under 150">🍰 dessert under 150</button>
+        <button data-msg="track my order">📦 track my order</button>
+      </div>
+      <form id="chatForm">
+        <input id="chatInput" placeholder="Bolo, kya khana hai? e.g. paneer biryani under 350" autocomplete="off">
+        <button class="primary" type="submit">Send</button>
+      </form>
+    </div>
+    <aside id="sideCol">
+      <div class="card">
+        <h3>🛒 Live cart</h3>
+        <div id="cartPanel" class="muted">Cart is empty.</div>
+      </div>
+      <div class="card">
+        <h3>👤 Profile & guardrails</h3>
+        <div id="profilePanel" class="muted"></div>
+        <div class="row">
+          <select id="dietSel">
+            <option value="veg">Veg</option><option value="nonveg">Non-veg</option>
+            <option value="jain">Jain</option><option value="eggetarian">Eggetarian</option>
+          </select>
+          <input id="budgetInput" type="number" placeholder="Budget ₹" min="0">
+          <button id="profileBtn">Save</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🔌 Use from any AI assistant</h3>
+        <p class="muted small">This same backend is a remote MCP server. Point Claude / Cursor / MCP Inspector at
+          <code id="mcpUrl"></code> with your bearer token — same cart, same guardrails.</p>
+        <button id="copyTokenBtn">Copy my MCP token</button>
+      </div>
+    </aside>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
