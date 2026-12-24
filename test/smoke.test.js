@@ -73,3 +73,26 @@ test('place_order requires fresh confirmation_id', () => {
   assert.throws(() => callTool(user, 'place_order', { confirmation_id: preview.confirmation_id }),
     (e) => e.code === 'CONFIRMATION_STALE');
 });
+
+test('preview_order surfaces over-budget warning after quantity edit', () => {
+  const { update_cart_item } = require('../src/tools');
+  const user = vegUser(); // budget Rs500
+  const menu = callTool(user, 'get_menu', { restaurant_id: 'R001', safe_only: true });
+  callTool(user, 'add_to_cart', { dish_id: menu.dishes[0].id, confirm_over_budget: true });
+  update_cart_item(user, menu.dishes[0].id, 10); // quantity edit path bypasses add checks
+  const preview = callTool(user, 'preview_order', {});
+  assert.strictEqual(preview.over_budget, true);
+  assert.strictEqual(preview.budget, 500);
+  assert.match(preview.warning, /exceeds the user budget Rs500/);
+  assert.strictEqual(preview.requires_confirmation, true);
+});
+
+test('Hinglish budget phrases parse as max_total', () => {
+  const { parseIntent } = require('../src/agent');
+  assert.strictEqual(parseIntent('paneer biryani 300 ke andar').max_total, 300);
+  assert.strictEqual(parseIntent('veg khana 250 tak').max_total, 250);
+  assert.strictEqual(parseIntent('dosa 200 ke neeche').max_total, 200);
+  assert.strictEqual(parseIntent('budget 400 mein biryani').max_total, 400);
+  assert.strictEqual(parseIntent('300 rupaye ke andar chinese').max_total, 300);
+  assert.strictEqual(parseIntent('spicy veg under 300').max_total, 300);
+});

@@ -1,6 +1,6 @@
 # Eval results
 
-Ran 2026-12-23T08:42:07.933Z against the Genie chat API, all 40 dataset intents end-to-end.
+Ran 2026-12-24T09:10:02.853Z against the Genie chat API, all 40 dataset intents end-to-end.
 
 | Metric | Value |
 |---|---|

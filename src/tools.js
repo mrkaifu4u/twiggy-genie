@@ -165,11 +165,19 @@ function preview_order(user) {
   const view = cartView(user);
   const { travel_minutes } = travelMinutes(restaurant, userLocation(user));
   const maxPrep = Math.max(...cart.items.map((i) => store.dishById.get(i.dish_id).prep_minutes));
+  const overBudget = user.budget != null && view.bill.total > user.budget;
   return {
     confirmation_id,
     restaurant: view.restaurant,
     items: view.items,
     bill: view.bill,
+    budget: user.budget,
+    over_budget: overBudget,
+    ...(overBudget ? {
+      warning: `Total Rs${view.bill.total} exceeds the user budget Rs${user.budget}. ` +
+        'Warn the user explicitly and get a yes before calling place_order.',
+      requires_confirmation: true,
+    } : {}),
     delivery_address: user.address,
     eta_minutes: maxPrep + travel_minutes,
     message: 'Show this full bill to the user and get explicit confirmation, then call place_order with confirmation_id.',
@@ -300,7 +308,7 @@ const TOOL_DEFS = [
   },
   {
     name: 'preview_order',
-    description: 'Preview the order with the full bill and get a confirmation_id. Show the bill to the user and get explicit confirmation before place_order.',
+    description: 'Preview the order with the full bill and get a confirmation_id. Includes budget/over_budget and a warning field when the total exceeds the user budget: warn explicitly and get a yes before place_order.',
     inputSchema: { type: 'object', properties: {} },
     handler: preview_order,
   },

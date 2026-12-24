@@ -34,7 +34,9 @@ const DISH_WORDS = ['chicken biryani', 'paneer biryani', 'egg fried rice', 'butt
 function parseIntent(text) {
   const t = ` ${text.toLowerCase()} `;
   const intent = { quantity: 1 };
-  const under = t.match(/(?:under|below|max|within|budget(?: of)?|rs\.?|₹)\s*(\d{2,5})/);
+  const under = t.match(/(?:under|below|max|within|budget(?: of| hai)?|rs\.?|₹)\s*(\d{2,5})/)
+    || t.match(/(\d{2,5})\s*(?:rs\.?|₹|rupees?|rupaye)?\s*(?:ke\s+andar|ke\s+neeche|tak)\b/)
+    || t.match(/(\d{2,5})\s*(?:rs\.?|₹|rupees?|rupaye)?\s*(?:ka\s+)?budget\b/);
   if (under) intent.max_total = Number(under[1]);
   const eta = t.match(/(\d{1,3})\s*(?:min|minute)/);
   if (eta) intent.max_eta_minutes = Number(eta[1]);
@@ -97,6 +99,12 @@ function billText(view) {
   lines.push(`Item total: Rs${b.item_total}`, `GST (5%): Rs${b.gst}`,
     `Delivery: ${b.delivery_fee === 0 ? 'FREE' : `Rs${b.delivery_fee}`}`, `**Total: Rs${b.total}**`);
   return lines.join('\n');
+}
+
+/** Explicit over-budget warning for ANY bill shown to the user (M5). */
+function budgetWarning(user, view) {
+  if (user.budget == null || !view || !view.bill || view.bill.total <= user.budget) return '';
+  return `\n⚠️ Yeh total Rs${view.bill.total} aapke budget Rs${user.budget} se upar hai, phir bhi order karun? (haan / nahi)`;
 }
 
 const SYNONYMS = {
@@ -206,7 +214,9 @@ async function handleMessage(user, text, emit = () => {}) {
     }
     if (/view cart|show cart|cart dikhao|my cart/.test(t)) {
       const { cart } = tool('view_cart', {});
-      return reply(cart.items.length ? `Your cart:\n${billText(cart)}` : 'Your cart is empty.');
+      const warn = budgetWarning(user, cart);
+      return reply(cart.items.length ? `Your cart:\n${billText(cart)}${warn}` : 'Your cart is empty.',
+        { asks_budget: Boolean(warn) });
     }
     const removeMatch = t.match(/remove (.+)/);
     if (removeMatch) {
@@ -218,7 +228,9 @@ async function handleMessage(user, text, emit = () => {}) {
       if (!after.items.length) { session.pending = null; return reply(`Removed ${item.name}. Cart is empty now.`); }
       const preview = tool('preview_order', {});
       session.pending = { type: 'place_order', confirmation_id: preview.confirmation_id };
-      return reply(`Removed ${item.name}. Updated bill:\n${billText(preview)}\nOrder place karun? (haan / nahi)`);
+      const warn = budgetWarning(user, preview);
+      return reply(`Removed ${item.name}. Updated bill:\n${billText(preview)}${warn || '\nOrder place karun? (haan / nahi)'}`,
+        { asks_budget: Boolean(warn), preview });
     }
     const makeIt = t.match(/make it (two|three|four|five|\d+)|quantity (?:to )?(\d+)/);
     if (makeIt) {
@@ -230,12 +242,16 @@ async function handleMessage(user, text, emit = () => {}) {
       update_cart_item(user, cart.items[cart.items.length - 1].dish_id, qty);
       const preview = tool('preview_order', {});
       session.pending = { type: 'place_order', confirmation_id: preview.confirmation_id };
-      return reply(`Done, quantity updated. Updated bill:\n${billText(preview)}\nOrder place karun? (haan / nahi) — ya aur edit karo.`);
+      const warn = budgetWarning(user, preview);
+      return reply(`Done, quantity updated. Updated bill:\n${billText(preview)}${warn || '\nOrder place karun? (haan / nahi)'} — ya aur edit karo.`,
+        { asks_budget: Boolean(warn), preview });
     }
     if (/^(confirm|place order|order kar do)$/.test(t)) {
       const preview = tool('preview_order', {});
       session.pending = { type: 'place_order', confirmation_id: preview.confirmation_id };
-      return reply(`Here is your bill:\n${billText(preview)}\nDeliver to: ${preview.delivery_address}. ETA ~${preview.eta_minutes} min.\nConfirm karke order place karun? (haan / nahi)`);
+      const warn = budgetWarning(user, preview);
+      return reply(`Here is your bill:\n${billText(preview)}\nDeliver to: ${preview.delivery_address}. ETA ~${preview.eta_minutes} min.${warn || '\nConfirm karke order place karun? (haan / nahi)'}`,
+        { asks_budget: Boolean(warn), preview });
     }
 
     // --- ordering intent ---
@@ -335,10 +351,11 @@ function addAndPreview(user, session, tool, reply, dishId, quantity, flags, note
   }
   const preview = tool('preview_order', {});
   session.pending = { type: 'place_order', confirmation_id: preview.confirmation_id };
+  const warn = budgetWarning(user, preview);
   return reply(`${note}\nAdded to cart. Full bill:\n${billText(preview)}\n` +
-    `Deliver to: ${preview.delivery_address}. ETA ~${preview.eta_minutes} min.\n` +
-    `Order place karun? (haan / nahi) — ya "make it two" / "remove …" bolke edit karo.`,
-    { preview });
+    `Deliver to: ${preview.delivery_address}. ETA ~${preview.eta_minutes} min.` +
+    `${warn || '\nOrder place karun? (haan / nahi)'} — ya "make it two" / "remove …" bolke edit karo.`,
+    { preview, asks_budget: Boolean(warn) });
 }
 
 module.exports = { handleMessage, parseIntent };
